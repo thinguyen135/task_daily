@@ -1976,7 +1976,8 @@ body.dragging { user-select: none; -webkit-user-select: none; }
       <div class="pw" style="height:8px"><div class="pb pb1" id="dpB" style="width:0%"></div></div>
     </div>
     <div class="card">
-      <div class="ct">⚡ THÊM MỤC TIÊU NGÀY</div>
+      <div class="ct" id="tFormTitle">⚡ THÊM MỤC TIÊU NGÀY</div>
+      <input type="hidden" id="tEditId" value=""/>
       <div class="fr">
         <div class="fg"><label class="fl">Tên mục tiêu *</label>
           <input type="text" id="tName" placeholder="Học tiếng Anh 30 phút..."/></div>
@@ -1995,7 +1996,10 @@ body.dragging { user-select: none; -webkit-user-select: none; }
             <option value="low">🟢 Thấp</option>
           </select></div>
       </div>
-      <button class="btn bc" style="width:100%" onclick="addTask()">✦ THÊM MỤC TIÊU</button>
+      <div style="display:flex;gap:8px;">
+        <button class="btn bc" id="tSaveBtn" style="flex:1" onclick="addTask()">✦ THÊM MỤC TIÊU</button>
+        <button class="btn bgh" id="tCancelBtn" style="display:none;" onclick="cancelEditTask()">✕ Hủy sửa</button>
+      </div>
     </div>
     <div class="card">
       <div class="ct">🎯 MỤC TIÊU HÔM NAY</div>
@@ -3270,8 +3274,38 @@ function addTask(){
   var endTm=getVal('tEndTime');
   if(!endTm){flashEl('tEndTime');showToast('Thiếu giờ kết thúc','Vui lòng nhập giờ kết thúc công việc (24h: 00:00 – 23:59)!');return;}
   var dc=getVal('tDesc').trim(),pr=getVal('tPr');
+  var editId=getVal('tEditId');
   var k=todayKey();
   if(!D.tasks[k])D.tasks[k]=[];
+  if(editId){
+    var item=null;
+    for(var i=0;i<D.tasks[k].length;i++){
+      if(D.tasks[k][i].id===editId){item=D.tasks[k][i];break;}
+    }
+    if(item){
+      var timeChanged=(item.startTime||item.time)!==startTm||(item.endTime||'')!==endTm;
+      item.name=name;
+      item.time=startTm;
+      item.startTime=startTm;
+      item.endTime=endTm;
+      item.desc=dc;
+      item.priority=pr;
+      if(timeChanged){
+        if(ringLoops[item.id])stopRinging(item.id);
+        alarmSet=alarmSet.filter(function(x){
+          return x!==item.id&&x!==item.id+':start'&&x!==item.id+':end';
+        });
+      }
+      saveD();
+      cancelEditTask();
+      showToast('✏️ Đã cập nhật','Mục tiêu "'+esc(name)+'" đã được chỉnh sửa.');
+      if(typeof renderTaskSchedulesInPomo==='function')renderTaskSchedulesInPomo();
+      if(typeof updateMainPomoUI==='function')updateMainPomoUI();
+      if(typeof syncDesktopBlocker==='function')syncDesktopBlocker();
+      return;
+    }
+    cancelEditTask();
+  }
   D.tasks[k].push({
     id:uid(),
     name:name,
@@ -3283,10 +3317,49 @@ function addTask(){
     done:false
   });
   saveD();renderTasks();playAdd();
-  setVal('tName','');setVal('tStartTime','');setVal('tEndTime','');setVal('tDesc','');
+  setVal('tName','');setVal('tStartTime','');setVal('tEndTime','');setVal('tDesc','');setVal('tPr','med');
   if(typeof renderTaskSchedulesInPomo==='function')renderTaskSchedulesInPomo();
   if(typeof updateMainPomoUI==='function')updateMainPomoUI();
   if(typeof syncDesktopBlocker==='function')syncDesktopBlocker();
+}
+
+function editTask(id){
+  var k=todayKey(),tasks=D.tasks[k]||[];
+  var item=null;
+  for(var i=0;i<tasks.length;i++){
+    if(tasks[i].id===id){item=tasks[i];break;}
+  }
+  if(!item)return;
+  if(typeof closeTime24Picker==='function')closeTime24Picker();
+  setVal('tEditId',item.id);
+  setVal('tName',item.name||'');
+  setVal('tStartTime',item.startTime||item.time||'');
+  setVal('tEndTime',item.endTime||'');
+  setVal('tDesc',item.desc||'');
+  setVal('tPr',item.priority||'med');
+  setText('tFormTitle','✏️ CHỈNH SỬA MỤC TIÊU NGÀY');
+  setText('tSaveBtn','✦ LƯU THAY ĐỔI');
+  var cbtn=getEl('tCancelBtn');if(cbtn)cbtn.style.display='';
+  renderTasks();
+  var inp=getEl('tName');
+  if(inp){
+    inp.focus();
+    inp.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+
+function cancelEditTask(){
+  if(typeof closeTime24Picker==='function')closeTime24Picker();
+  setVal('tEditId','');
+  setVal('tName','');
+  setVal('tStartTime','');
+  setVal('tEndTime','');
+  setVal('tDesc','');
+  setVal('tPr','med');
+  setText('tFormTitle','⚡ THÊM MỤC TIÊU NGÀY');
+  setText('tSaveBtn','✦ THÊM MỤC TIÊU');
+  var cbtn=getEl('tCancelBtn');if(cbtn)cbtn.style.display='none';
+  renderTasks();
 }
 
 function toggleTask(id){
@@ -3317,6 +3390,7 @@ function deleteTask(id){
   if(ringLoops[id])stopRinging(id);
   var k=todayKey();
   D.tasks[k]=(D.tasks[k]||[]).filter(function(t){return t.id!==id;});
+  if(getVal('tEditId')===id){cancelEditTask();}
   saveD();renderTasks();
   if(typeof renderTaskSchedulesInPomo==='function')renderTaskSchedulesInPomo();
   if(typeof updateMainPomoUI==='function')updateMainPomoUI();
@@ -3340,21 +3414,24 @@ function renderTasks(){
     if(!ta&&!tb)return 0;if(!ta)return 1;if(!tb)return -1;
     return ta.localeCompare(tb);
   });
+  var editingId=getVal('tEditId');
   var html='';
   sorted.forEach(function(t){
     var isRinging=!!ringLoops[t.id];
+    var isEditing=editingId&&editingId===t.id;
     var timeLabel='';
     if(t.startTime&&t.endTime){
       timeLabel=t.startTime+' - '+t.endTime;
     } else if(t.time){
       timeLabel=t.time;
     }
-    html+='<div class="ti '+(t.done?'dn':'')+' '+(isRinging?'rng':'')+'" id="ti-'+t.id+'">';
+    html+='<div class="ti '+(t.done?'dn':'')+' '+(isRinging?'rng':'')+'" id="ti-'+t.id+'"'+(isEditing?' style="border-color:var(--c3);box-shadow:0 0 12px rgba(255,225,0,.18);"':'')+'>';
     html+='<div class="tchk '+(t.done?'chk':'')+'" onclick="toggleTask(\''+t.id+'\')">'+( t.done?'✓':'')+'</div>';
     html+='<div class="tbdy"><div class="thdr">';
     if(timeLabel)html+='<span class="ttag">⏰ '+esc(timeLabel)+'</span>';
     html+='<span class="tn">'+esc(t.name)+'</span>';
     html+='<span class="prio '+(PCLS[t.priority]||'pm')+'">'+(PLBL[t.priority]||'')+'</span>';
+    if(isEditing)html+='<span style="font-family:\'Space Mono\',monospace;font-size:9px;color:var(--c3);background:rgba(255,225,0,.12);border:1px solid rgba(255,225,0,.35);padding:1px 6px;border-radius:10px;">✏️ ĐANG SỬA</span>';
     if(isRinging)html+='<span class="rng-label">🔔 ĐẾN GIỜ!</span>';
     html+='</div>';
     if(t.desc)html+='<div class="tdc">'+esc(t.desc)+'</div>';
@@ -3365,6 +3442,7 @@ function renderTasks(){
       html+='<button class="btn" style="background:rgba(255,68,102,.1);color:#ff6b80;border:1px solid rgba(255,68,102,.35);font-family:Orbitron,monospace;font-size:10px;letter-spacing:1px;padding:7px 14px;border-radius:8px;cursor:pointer;" onclick="skipTask(\''+t.id+'\')">✕ Chưa xong</button>';
       html+='</div>';
     } else {
+      html+='<button class="btn byl bxs" onclick="editTask(\''+t.id+'\')" title="Chỉnh sửa mục tiêu">✏️ Sửa</button>';
       html+='<button class="btn bdel bxs" onclick="deleteTask(\''+t.id+'\')">✕ Xóa</button>';
     }
     html+='</div>';
