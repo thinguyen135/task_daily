@@ -1489,12 +1489,13 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 #pnl-photos .photo {
   --w: 180px;
   --ar: 1.33;
+  --pad: clamp(7px, calc(var(--w) * 0.04), 13px);
   position: absolute;
   left: 0;
   top: 0;
   width: var(--w);
   margin: 0;
-  padding: calc(var(--w) * 0.05) calc(var(--w) * 0.05) 0;
+  padding: var(--pad) var(--pad) 0;
   border: 1px solid var(--frame-edge);
   border-radius: 2px;
   background: var(--frame);
@@ -1516,8 +1517,8 @@ body.dragging { user-select: none; -webkit-user-select: none; }
   position: absolute;
   left: 50%;
   top: -10px;
-  width: calc(var(--w) * 0.34);
-  height: clamp(16px, calc(var(--w) * 0.1), 24px);
+  width: clamp(50px, calc(var(--w) * 0.3), 96px);
+  height: clamp(16px, calc(var(--w) * 0.09), 22px);
   translate: -50% 0;
   rotate: calc(var(--r, 0deg) * -1.6);
   background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.28) 50%, transparent), var(--tape);
@@ -1535,7 +1536,7 @@ body.dragging { user-select: none; -webkit-user-select: none; }
   width: 100%;
   height: 100%;
   max-width: 100%;
-  object-fit: cover;
+  object-fit: contain;
   pointer-events: none;
   -webkit-user-drag: none;
   user-select: none;
@@ -1543,7 +1544,7 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 #pnl-photos .cap {
   display: block;
   width: 100%;
-  height: clamp(38px, calc(var(--w) * 0.2), 58px);
+  height: clamp(34px, calc(var(--w) * 0.16), 46px);
   margin: 0;
   padding: 0 2px;
   border: 0;
@@ -1556,7 +1557,7 @@ body.dragging { user-select: none; -webkit-user-select: none; }
   text-align: center;
   text-overflow: ellipsis;
   font-family: var(--hand);
-  font-size: max(16px, calc(var(--w) * 0.085));
+  font-size: clamp(15px, calc(var(--w) * 0.075), 22px);
   cursor: grab;
 }
 #pnl-photos .cap:focus {
@@ -1581,19 +1582,19 @@ body.dragging { user-select: none; -webkit-user-select: none; }
   -webkit-tap-highlight-color: transparent;
 }
 #pnl-photos .del {
-  top: calc(var(--w) * 0.05 + 6px);
-  right: calc(var(--w) * 0.05 + 6px);
-  width: 30px;
-  height: 30px;
+  top: calc(var(--pad) + 5px);
+  right: calc(var(--pad) + 5px);
+  width: 28px;
+  height: 28px;
   border-radius: 50%;
   cursor: pointer;
 }
 #pnl-photos .size {
-  right: 6px;
-  bottom: 6px;
-  width: 28px;
-  height: 28px;
-  border-radius: 8px;
+  right: 5px;
+  bottom: 5px;
+  width: 26px;
+  height: 26px;
+  border-radius: 7px;
   cursor: nwse-resize;
   touch-action: none;
 }
@@ -5554,14 +5555,25 @@ function deletePrinciple(id){
     var mx = Math.max(0, fw - nw), my = Math.max(0, fh - nh);
     return { fx: mx ? clamp(x / mx, 0, 1) : 0, fy: my ? clamp(y / my, 0, 1) : 0 };
   }
-  // Ảnh quá dài hoặc quá bẹt được cắt bớt cho vừa khung.
-  function fitAspect(w, h) { return clamp(w / h, 0.56, 1.9); }
-  function sizeFor(layerW) { return clamp(Math.round(layerW * 0.22), 150, 230); }
+  // Giữ đúng tỉ lệ gốc của ảnh (kể cả ảnh chụp màn hình ngang dài hoặc dọc dài) để không bị cắt mất nội dung.
+  function fitAspect(w, h) { return clamp(w / h, 0.15, 10); }
+  function sizeFor(layerW, ar) {
+    var base = clamp(Math.round(layerW * 0.22), 150, 230);
+    var r = +ar || 1.33;
+    if (r > 1.5) {
+      var maxWide = Math.max(220, Math.min(520, Math.round(layerW * 0.65)));
+      return clamp(Math.round(base * Math.sqrt(r / 1.33)), base, maxWide);
+    }
+    if (r < 0.75) {
+      return clamp(Math.round(base * Math.sqrt(r / 0.85)), 135, base);
+    }
+    return base;
+  }
   /*PURE-END*/
 
   var DB_NAME = 'ban-hoc-anh';
-  var MAXSIDE = 1100, QUALITY = 0.84, MAXPHOTOS = 60, MAXPAGES = 30, PAGELEN = 32;
-  var MINW = 110, MAXW = 520, STEP = 16, STEP_BIG = 64, CAPLEN = 40;
+  var MAXSIDE = 1400, QUALITY = 0.88, MAXPHOTOS = 60, MAXPAGES = 30, PAGELEN = 32;
+  var MINW = 110, MAXW = 780, STEP = 16, STEP_BIG = 64, CAPLEN = 40;
 
   var pnl = document.getElementById('pnl-photos');
   var layer = document.getElementById('ph-layer');
@@ -5615,7 +5627,7 @@ function deletePrinciple(id){
       id: String(m.id),
       pageId: pid,
       src: src,
-      ar: clamp(+m.ar || 1.33, 0.56, 1.9),
+      ar: clamp(+m.ar || 1.33, 0.15, 10),
       w: clamp(+m.w || 180, MINW, MAXW),
       fx: clamp(+m.fx || 0, 0, 1),
       fy: clamp(+m.fy || 0, 0, 1),
@@ -5991,6 +6003,20 @@ function deletePrinciple(id){
     var cap = el.querySelector('.cap');
     var del = el.querySelector('.del');
     var size = el.querySelector('.size');
+    img.addEventListener('load', function () {
+      if (!img.naturalWidth || !img.naturalHeight) return;
+      var realAr = fitAspect(img.naturalWidth, img.naturalHeight);
+      if (Math.abs(realAr - n.ar) > 0.02) {
+        var wasClampedWide = n.ar >= 1.88 && realAr > 2.05;
+        n.ar = realAr;
+        el.style.setProperty('--ar', realAr);
+        if (wasClampedWide && n.w < 260) {
+          n.w = sizeFor(refLayerWidth(), realAr);
+        }
+        layoutOne(n);
+        touch(n);
+      }
+    });
     img.src = n.src;
     cap.value = n.cap;
     function label() {
@@ -6160,10 +6186,11 @@ function deletePrinciple(id){
 
   function addPhoto(img, targetPageId) {
     var pid = targetPageId && hasPage(targetPageId) ? targetPageId : activePageId;
+    var ar = fitAspect(img.w, img.h);
     var spot = farSpot(pid);
     var tilt = (1 + Math.random() * 3.5) * (Math.random() < 0.5 ? -1 : 1);
     var n = {
-      id: newId(), pageId: pid, src: img.src, ar: fitAspect(img.w, img.h), w: sizeFor(refLayerWidth()),
+      id: newId(), pageId: pid, src: img.src, ar: ar, w: sizeFor(refLayerWidth(), ar),
       fx: spot.fx, fy: spot.fy, r: Math.round(tilt * 10) / 10, z: ++zTop, cap: ''
     };
     photos.push(n);
