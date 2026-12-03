@@ -37,7 +37,8 @@
       "resources": [
         "blocked.html",
         "icons/*",
-        "app/*"
+        "app/*",
+        "mp3/*"
       ],
       "matches": [
         "<all_urls>"
