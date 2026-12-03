@@ -1255,6 +1255,57 @@ body.dragging { user-select: none; -webkit-user-select: none; }
   border-color: rgba(140, 105, 0, 0.35);
 }
 #pnl-photos .audio-btn.playing:hover { filter: brightness(0.96); }
+#pnl-photos .vol-box {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 35px;
+  padding: 0 10px 0 6px;
+  border: 1px solid var(--bar-line);
+  border-radius: 8px;
+  background: var(--ph-bg);
+  color: var(--bar-fg);
+}
+#pnl-photos .vol-mute {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--bar-fg);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+#pnl-photos .vol-mute:hover { background: rgba(127, 127, 127, 0.16); }
+#pnl-photos .vol-range {
+  width: 78px;
+  height: 18px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  accent-color: var(--btn-bg);
+  cursor: pointer;
+}
+#pnl-photos .vol-range:focus {
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+#pnl-photos .vol-pct {
+  min-width: 32px;
+  text-align: right;
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--bar-muted);
+  user-select: none;
+}
 #pnl-photos .audio-bars {
   display: inline-flex;
   align-items: flex-end;
@@ -1293,6 +1344,8 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 #pnl-photos .add:active { translate: 0 1px; }
 #pnl-photos .add:focus-visible,
 #pnl-photos .audio-btn:focus-visible,
+#pnl-photos .vol-mute:focus-visible,
+#pnl-photos .vol-range:focus-visible,
 #pnl-photos .page-nav:focus-visible,
 #pnl-photos .page-add:focus-visible,
 #pnl-photos .page-tab:focus-visible,
@@ -2096,6 +2149,13 @@ body.dragging { user-select: none; -webkit-user-select: none; }
               <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M5 3.5l8 4.5-8 4.5V3.5z" fill="currentColor"/></svg>
               <span>Phát nhạc</span>
             </button>
+            <div class="vol-box" title="Điều chỉnh âm lượng nhạc nền">
+              <button class="vol-mute" id="ph-mute-btn" type="button" aria-label="Tắt tiếng" title="Tắt / bật tiếng">
+                <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 6.2h2.8L8.8 3.2v9.6L5.3 9.8H2.5V6.2z" fill="currentColor"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.8 3.8a6 6 0 0 1 0 8.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>
+              </button>
+              <input class="vol-range" id="ph-vol" type="range" min="0" max="100" step="1" value="80" aria-label="Âm lượng nhạc nền">
+              <span class="vol-pct" id="ph-vol-pct">80%</span>
+            </div>
             <button class="add" id="ph-add" type="button">
               <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 11V3M4.5 6.5L8 3l3.5 3.5M3 13h10" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg>
               Tải ảnh lên
@@ -6458,10 +6518,67 @@ function deletePrinciple(id){
   ];
   var audioEl = document.getElementById('ph-audio');
   var audioBtn = document.getElementById('ph-audio-btn');
+  var muteBtn = document.getElementById('ph-mute-btn');
+  var volIn = document.getElementById('ph-vol');
+  var volPct = document.getElementById('ph-vol-pct');
+  var VOL_KEY = 'ban-hoc-anh-vol';
+  var lastVol = 0.8;
   var inAppDir = /\/app\/[^/]*$/i.test(location.pathname || '');
   var mp3Bases = inAppDir ? ['../mp3/', 'mp3/'] : ['mp3/', '../mp3/'];
   var mp3BaseIdx = 0;
   var audioWantPlay = false;
+
+  function loadSavedVol() {
+    try {
+      var raw = localStorage.getItem(VOL_KEY);
+      if (raw !== null) {
+        var v = parseFloat(raw);
+        if (!isNaN(v)) return clamp(v, 0, 1);
+      }
+    } catch (e) { /* bỏ qua */ }
+    return 0.8;
+  }
+  function saveVol(v) {
+    try { localStorage.setItem(VOL_KEY, String(v)); } catch (e) { /* bỏ qua */ }
+  }
+  function updateVolUI() {
+    if (!audioEl) return;
+    var muted = audioEl.muted || audioEl.volume <= 0.001;
+    var pct = muted ? 0 : Math.round(audioEl.volume * 100);
+    if (volIn) volIn.value = String(pct);
+    if (volPct) volPct.textContent = pct + '%';
+    if (muteBtn) {
+      muteBtn.setAttribute('aria-label', muted ? 'Bật tiếng' : 'Tắt tiếng');
+      muteBtn.title = muted ? 'Bật tiếng' : 'Tắt tiếng';
+      if (muted) {
+        muteBtn.innerHTML = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 6.2h2.8L8.8 3.2v9.6L5.3 9.8H2.5V6.2z" fill="currentColor"/><path d="M11 6l3.4 4M14.4 6L11 10" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" fill="none"/></svg>';
+      } else if (pct < 50) {
+        muteBtn.innerHTML = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 6.2h2.8L8.8 3.2v9.6L5.3 9.8H2.5V6.2z" fill="currentColor"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>';
+      } else {
+        muteBtn.innerHTML = '<svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M2.5 6.2h2.8L8.8 3.2v9.6L5.3 9.8H2.5V6.2z" fill="currentColor"/><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.8 3.8a6 6 0 0 1 0 8.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>';
+      }
+    }
+  }
+  function applyVolume(v, persist) {
+    if (!audioEl) return;
+    var vol = clamp(+v, 0, 1);
+    audioEl.volume = vol;
+    audioEl.muted = vol <= 0.001;
+    if (vol > 0.001) lastVol = vol;
+    if (persist) saveVol(vol);
+    updateVolUI();
+  }
+  function toggleMute() {
+    if (!audioEl) return;
+    if (audioEl.muted || audioEl.volume <= 0.001) {
+      applyVolume(lastVol > 0.001 ? lastVol : 0.8, true);
+    } else {
+      lastVol = audioEl.volume;
+      audioEl.muted = true;
+      saveVol(0);
+      updateVolUI();
+    }
+  }
 
   function setAudioSource(idx) {
     if (!audioEl || !MP3_TRACKS.length) return;
@@ -6536,8 +6653,15 @@ function deletePrinciple(id){
       }
     });
     setAudioSource(0);
+    var initV = loadSavedVol();
+    if (initV > 0.001) lastVol = initV;
+    applyVolume(initV, false);
   }
   if (audioBtn) audioBtn.addEventListener('click', togglePhotosAudio);
+  if (muteBtn) muteBtn.addEventListener('click', toggleMute);
+  if (volIn) volIn.addEventListener('input', function () {
+    applyVolume((parseFloat(volIn.value) || 0) / 100, true);
+  });
   updateAudioBtn();
 
   boot();
