@@ -33,14 +33,16 @@ body{background:var(--bg);color:var(--txt);font-family:'Exo 2',sans-serif;min-he
 @keyframes flk{0%,94%,100%{opacity:1}96%{opacity:.78}98%{opacity:1}}
 
 /* tabs */
-.tabs{display:flex;gap:5px;justify-content:center;margin:18px 0 16px;
+.tabs{display:flex;gap:5px;justify-content:center;margin:18px 0 16px;flex-wrap:wrap;
   background:rgba(255,255,255,.03);border:1px solid var(--bdr);border-radius:50px;padding:5px;}
-.tb{flex:1;padding:9px 14px;border:none;background:transparent;color:var(--mut);
-  font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:2px;
-  border-radius:40px;cursor:pointer;transition:all .3s;}
+.tb{flex:1 1 auto;padding:9px 12px;border:none;background:transparent;color:var(--mut);
+  font-family:'Orbitron',monospace;font-size:11px;font-weight:700;letter-spacing:1.5px;
+  border-radius:40px;cursor:pointer;transition:all .3s;white-space:nowrap;
+  display:inline-flex;align-items:center;justify-content:center;gap:6px;}
 .tb.act{background:linear-gradient(135deg,rgba(0,245,255,.2),rgba(255,0,200,.2));
   color:var(--c1);box-shadow:var(--g1);border:1px solid rgba(0,245,255,.4);}
 .tb:hover:not(.act){color:var(--txt);background:rgba(255,255,255,.06);}
+@media(max-width:860px){.tabs{border-radius:22px;}}
 
 /* panels */
 .pnl{display:none;animation:pin .35s ease;}
@@ -1719,6 +1721,52 @@ body.dragging { user-select: none; -webkit-user-select: none; }
 .t24-pop-ok{background:rgba(0,245,255,.16);border:1px solid rgba(0,245,255,.42);color:var(--c1);}
 .t24-pop-ok:hover{background:rgba(0,245,255,.28);}
 
+/* ═══ TAB TẠM THỜI (VIỆC LẶT VẶT) ═══ */
+.tmp-badge{display:inline-flex;align-items:center;justify-content:center;min-width:17px;height:17px;
+  padding:0 5px;border-radius:10px;font-family:'Space Mono',monospace;font-size:10px;font-weight:700;
+  letter-spacing:0;background:rgba(168,85,247,.26);color:#e9d5ff;border:1px solid rgba(168,85,247,.5);
+  line-height:1;}
+.tb.act .tmp-badge{background:rgba(0,245,255,.24);color:var(--c1);border-color:rgba(0,245,255,.55);}
+.tmp-badge[hidden]{display:none!important;}
+.tmp-list{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
+.tmp-item{background:rgba(0,0,0,.32);border:1px solid rgba(168,85,247,.2);border-radius:12px;
+  padding:12px 14px;display:flex;align-items:center;gap:13px;
+  transition:border-color .2s,background .25s,box-shadow .25s;}
+.tmp-item:hover{border-color:rgba(168,85,247,.46);background:rgba(168,85,247,.05);}
+.tmp-item.is-editing{border-color:rgba(255,225,0,.55);background:rgba(255,225,0,.05);}
+.tmp-chk-wrap{position:relative;display:inline-flex;align-items:center;justify-content:center;
+  width:22px;height:22px;flex-shrink:0;cursor:pointer;user-select:none;}
+.tmp-chk-inp{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer;z-index:2;}
+.tmp-chk-box{width:22px;height:22px;border:2px solid rgba(168,85,247,.58);border-radius:6px;
+  background:rgba(0,0,0,.38);display:flex;align-items:center;justify-content:center;
+  color:transparent;font-size:13px;font-weight:900;transition:all .2s;}
+.tmp-chk-wrap:hover .tmp-chk-box{border-color:var(--c1);background:rgba(0,245,255,.12);
+  box-shadow:0 0 10px rgba(0,245,255,.25);transform:scale(1.06);}
+.tmp-chk-inp:focus-visible + .tmp-chk-box{outline:2px solid var(--c1);outline-offset:2px;}
+.tmp-chk-inp:checked + .tmp-chk-box{background:var(--grn);border-color:var(--grn);color:#000;}
+.tmp-body{flex:1;min-width:0;}
+.tmp-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.tmp-title{font-size:15px;font-weight:600;color:var(--txt);word-break:break-word;line-height:1.4;}
+.tmp-txt{background-image:linear-gradient(90deg,var(--grn),var(--c1));background-repeat:no-repeat;
+  background-position:0 54%;background-size:0% 2.5px;}
+.tmp-time{font-family:'Space Mono',monospace;font-size:10px;color:var(--mut);
+  background:rgba(168,85,247,.1);border:1px solid rgba(168,85,247,.24);
+  padding:1px 7px;border-radius:20px;white-space:nowrap;}
+.tmp-note{font-size:13px;color:var(--mut);margin-top:3px;line-height:1.45;word-break:break-word;}
+.tmp-acts{display:flex;align-items:center;gap:6px;flex-shrink:0;}
+.tmp-item.completing{pointer-events:none;border-color:rgba(57,255,20,.55);background:rgba(57,255,20,.06);
+  box-shadow:0 0 18px rgba(57,255,20,.16);}
+.tmp-item.completing .tmp-chk-box{background:var(--grn);border-color:var(--grn);color:#000;
+  animation:chkPop .32s cubic-bezier(.34,1.56,.64,1);}
+.tmp-item.completing .tmp-txt{color:var(--mut);animation:strikeSweep .36s cubic-bezier(.22,1,.36,1) forwards;}
+.tmp-item.completing .tmp-note,.tmp-item.completing .tmp-time,.tmp-item.completing .tmp-acts{
+  opacity:.35;transition:opacity .22s ease;}
+.tmp-item.removing{overflow:hidden;opacity:0;transform:translateX(28px) scale(.97);
+  max-height:0!important;padding-top:0!important;padding-bottom:0!important;
+  margin-top:-8px!important;border-width:0!important;
+  transition:opacity .22s ease,transform .22s ease,max-height .24s ease,padding .24s ease,margin .24s ease,border-width .24s ease;}
+.tmp-item.is-new{animation:pin .24s ease;}
+
 </style>
 </head>
 <body>
@@ -1934,6 +1982,7 @@ body.dragging { user-select: none; -webkit-user-select: none; }
     <button class="tb" onclick="switchTab('pomodoro',this)" id="tbPomo">🍅 Pomodoro</button>
     <button class="tb" onclick="switchTab('notes',this)" id="tbNotes">📝 Ghi chú</button>
     <button class="tb" onclick="switchTab('photos',this)" id="tbPhotos">🖼️ Ảnh</button>
+    <button class="tb" onclick="switchTab('temp',this)" id="tbTemp">⚡ Tạm thời <span class="tmp-badge" id="tbTempCnt" hidden>0</span></button>
   </div>
   <div style="display:flex;justify-content:flex-end;margin:-8px 0 10px;">
     <div class="ticket-badge" onclick="switchTab('wheel',document.getElementById('tbWheel'))" title="Vé quay thưởng">
@@ -2096,6 +2145,62 @@ body.dragging { user-select: none; -webkit-user-select: none; }
       <div class="ct">🎯 MỤC TIÊU HÔM NAY</div>
       <div class="tlist" id="taskList">
         <div class="es"><div class="ei">🚀</div><div class="et">Chưa có — hãy bắt đầu!</div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TAB TẠM THỜI (NHIỆM VỤ LẶT VẶT) ══ -->
+  <div class="pnl" id="pnl-temp">
+    <div class="card kpurple" style="background:linear-gradient(135deg,rgba(168,85,247,.08),rgba(0,245,255,.04));border-color:rgba(168,85,247,.3);margin-bottom:14px;">
+      <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;">
+        <div>
+          <div class="ct pu" style="font-size:17px;margin-bottom:5px;letter-spacing:2px;text-shadow:0 0 16px rgba(168,85,247,.4);">⚡ NHIỆM VỤ TẠM THỜI</div>
+          <div style="color:var(--mut);font-size:12px;font-family:'Space Mono',monospace;letter-spacing:.8px;line-height:1.5;">
+            Ghi nhanh việc lặt vặt, phát sinh bất chợt — tích vào ô checkbox là gạch xóa ngay!
+          </div>
+        </div>
+        <div class="srow" style="margin-bottom:0;gap:8px;">
+          <div class="sb" style="min-width:82px;padding:8px 12px;border-color:rgba(168,85,247,.32);">
+            <div class="sv" id="tmpPendingCount" style="color:var(--c6);font-size:20px;text-shadow:0 0 14px rgba(168,85,247,.4);">0</div>
+            <div class="sl">Đang chờ</div>
+          </div>
+          <div class="sb" style="min-width:86px;padding:8px 12px;border-color:rgba(57,255,20,.28);">
+            <div class="sv" id="tmpDoneTodayCount" style="color:var(--grn);font-size:20px;text-shadow:var(--g4);">0</div>
+            <div class="sl">Đã xử lý hôm nay</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card kpurple">
+      <div class="ct pu" id="tmpFormTitle">✦ GHI NHANH VIỆC TẠM</div>
+      <input type="hidden" id="tmpEditId" value=""/>
+      <div class="fr" style="margin-bottom:0;">
+        <div class="fg" style="flex:2;min-width:220px;">
+          <label class="fl" for="tmpInput">Tên việc lặt vặt / tạm thời *</label>
+          <input type="text" id="tmpInput" placeholder="Ví dụ: Mua pin chuột, nhắn tin cho A, nộp biên lai... (Enter để thêm)"/>
+        </div>
+        <div class="fg" style="flex:1.1;min-width:170px;">
+          <label class="fl" for="tmpNote">Ghi chú ngắn (tùy chọn)</label>
+          <input type="text" id="tmpNote" placeholder="Chi tiết nhỏ, link, SĐT..."/>
+        </div>
+        <div style="display:flex;gap:8px;align-items:flex-end;">
+          <button class="btn bpu" id="tmpSaveBtn" onclick="addTempTask()">＋ THÊM NHANH</button>
+          <button class="btn bgh" id="tmpCancelBtn" style="display:none;" onclick="cancelEditTempTask()">✕ Hủy</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="card kpurple">
+      <div class="ct pu" style="justify-content:space-between;flex-wrap:wrap;gap:8px;">
+        <span>☑️ DANH SÁCH VIỆC TẠM <span style="font-family:'Space Mono',monospace;font-size:10px;color:var(--mut);font-weight:400;letter-spacing:1px;">(Tích ô vuông để xóa)</span></span>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <button class="btn bgh bxs" id="tmpUndoBtn" style="display:none;" onclick="undoTempTask()" title="Khôi phục nhiệm vụ tạm vừa tích xóa">↩ Hoàn tác</button>
+          <button class="btn bdel bxs" id="tmpClearBtn" style="display:none;" onclick="clearAllTempTasks()" title="Xóa toàn bộ danh sách việc tạm">🗑️ Xóa hết</button>
+        </div>
+      </div>
+      <div class="tmp-list" id="tempTaskList">
+        <div class="es"><div class="ei">⚡</div><div class="et">Chưa có việc tạm nào — gõ bên trên và nhấn Enter!</div></div>
       </div>
     </div>
   </div>
@@ -2612,7 +2717,9 @@ var D={tasks:{},tasksDoneCount:{},dayNotes:{},monthGoals:{},yearGoals:{},habits:
   spinHistory:[],
   prizes:[],
   principles:[],
-  notes:[]
+  notes:[],
+  tempTasks:[],
+  tempDoneCount:{}
 };
 
 function migrateCompletedTasks(){
@@ -2645,7 +2752,7 @@ function loadD(){
           var parsed=JSON.parse(r.value);
           Object.keys(parsed).forEach(function(k){D[k]=parsed[k];});
           if(migrateCompletedTasks())saveD();
-          renderTasks();renderPrinciples();if(typeof renderNotes==='function')renderNotes();
+          renderTasks();renderPrinciples();if(typeof renderTempTasks==='function')renderTempTasks();if(typeof renderNotes==='function')renderNotes();
         }
       }).catch(function(){});
     }
@@ -2916,6 +3023,10 @@ function switchTab(name,el){
   if(pnl)pnl.classList.add('act');
   if(name==='home')renderPrinciples();
   if(name==='day'&&typeof renderTasks==='function'&&(!Object.keys(completingTaskIds||{}).length))renderTasks();
+  if(name==='temp'){
+    if(typeof renderTempTasks==='function'&&(!Object.keys(completingTempIds||{}).length))renderTempTasks();
+    var ti=getEl('tmpInput');if(ti&&!getVal('tmpEditId'))setTimeout(function(){ti.focus();},40);
+  }
   if(name==='notes'&&typeof renderNotes==='function')renderNotes();
   if(name==='photos'){
     if(typeof renderPhotos==='function')renderPhotos();
@@ -6680,6 +6791,11 @@ function deletePrinciple(id){
 
 // ═══ ENTER KEY ═══
 document.addEventListener('keydown',function(e){
+  if(e.isComposing)return;
+  if(e.key==='Escape'&&document.activeElement&&(document.activeElement.id==='tmpInput'||document.activeElement.id==='tmpNote')&&getVal('tmpEditId')){
+    cancelEditTempTask();
+    return;
+  }
   if(e.key==='Enter'&&!e.shiftKey){
     if(getEl('moYG').classList.contains('open'))saveYG();
     else if(getEl('moMG').classList.contains('open'))saveMG();
@@ -6688,8 +6804,260 @@ document.addEventListener('keydown',function(e){
     else if(getEl('moRev').classList.contains('open')){}
     else if(document.activeElement&&document.activeElement.id==='tName')addTask();
     else if(document.activeElement&&document.activeElement.id==='prInput')savePrinciple();
+    else if(document.activeElement&&(document.activeElement.id==='tmpInput'||document.activeElement.id==='tmpNote')){e.preventDefault();addTempTask();}
   }
 });
+
+// ══════════════════════════════════════════════════════════════
+// ═══ TAB TẠM THỜI (NHIỆM VỤ LẶT VẶT — TÍCH LÀ XÓA) ═══
+// ══════════════════════════════════════════════════════════════
+var completingTempIds={};
+var lastTempUndo=null;
+var lastNewTempId='';
+
+function ensureTempState(){
+  if(!Array.isArray(D.tempTasks))D.tempTasks=[];
+  if(!D.tempDoneCount||typeof D.tempDoneCount!=='object')D.tempDoneCount={};
+}
+
+function escAttr(s){
+  return String(s||'').replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+function formatTempTime(ts){
+  if(!ts)return '';
+  var d=new Date(ts);
+  if(isNaN(d.getTime()))return '';
+  var now=new Date();
+  var hm=pad(d.getHours())+':'+pad(d.getMinutes());
+  if(d.getFullYear()===now.getFullYear()&&d.getMonth()===now.getMonth()&&d.getDate()===now.getDate()){
+    return 'Hôm nay '+hm;
+  }
+  return pad(d.getDate())+'/'+pad(d.getMonth()+1)+' '+hm;
+}
+
+function updateTempStatsUI(){
+  ensureTempState();
+  var pending=D.tempTasks.length;
+  var doneToday=D.tempDoneCount[todayKey()]||0;
+  setText('tmpPendingCount',pending);
+  setText('tmpDoneTodayCount',doneToday);
+  var badge=getEl('tbTempCnt');
+  if(badge){
+    badge.textContent=pending;
+    badge.hidden=(pending<=0);
+  }
+  var undoBtn=getEl('tmpUndoBtn');
+  if(undoBtn)undoBtn.style.display=lastTempUndo?'':'none';
+  var clrBtn=getEl('tmpClearBtn');
+  if(clrBtn)clrBtn.style.display=(pending>1)?'':'none';
+}
+
+function resetEditTempFormOnly(){
+  setVal('tmpEditId','');
+  setVal('tmpInput','');
+  setVal('tmpNote','');
+  setText('tmpFormTitle','✦ GHI NHANH VIỆC TẠM');
+  setText('tmpSaveBtn','＋ THÊM NHANH');
+  var cbtn=getEl('tmpCancelBtn');
+  if(cbtn)cbtn.style.display='none';
+}
+
+function cancelEditTempTask(){
+  resetEditTempFormOnly();
+  renderTempTasks();
+}
+
+function addTempTask(){
+  ensureTempState();
+  var name=getVal('tmpInput').trim();
+  if(!name){
+    flashEl('tmpInput');
+    showToast('Thiếu nội dung','Vui lòng nhập tên việc lặt vặt / nhiệm vụ tạm thời!');
+    var inpEmpty=getEl('tmpInput');
+    if(inpEmpty)inpEmpty.focus();
+    return;
+  }
+  var note=getVal('tmpNote').trim();
+  var editId=getVal('tmpEditId');
+  if(editId){
+    var target=null;
+    for(var i=0;i<D.tempTasks.length;i++){
+      if(D.tempTasks[i].id===editId){target=D.tempTasks[i];break;}
+    }
+    if(target){
+      target.name=name;
+      target.note=note;
+      completingTempIds={};
+      saveD();
+      cancelEditTempTask();
+      showToast('✏️ Đã cập nhật','Đã lưu chỉnh sửa việc tạm thời.');
+      return;
+    }
+    resetEditTempFormOnly();
+  }
+  var item={
+    id:uid(),
+    name:name,
+    note:note,
+    createdAt:Date.now()
+  };
+  D.tempTasks.push(item);
+  lastNewTempId=item.id;
+  completingTempIds={};
+  saveD();
+  renderTempTasks();
+  playAdd();
+  setVal('tmpInput','');
+  setVal('tmpNote','');
+  var inp=getEl('tmpInput');
+  if(inp)inp.focus();
+}
+
+function editTempTask(id){
+  ensureTempState();
+  var item=null;
+  for(var i=0;i<D.tempTasks.length;i++){
+    if(D.tempTasks[i].id===id){item=D.tempTasks[i];break;}
+  }
+  if(!item)return;
+  setVal('tmpEditId',item.id);
+  setVal('tmpInput',item.name||'');
+  setVal('tmpNote',item.note||'');
+  setText('tmpFormTitle','✏️ CHỈNH SỬA VIỆC TẠM');
+  setText('tmpSaveBtn','✦ LƯU LẠI');
+  var cbtn=getEl('tmpCancelBtn');
+  if(cbtn)cbtn.style.display='';
+  renderTempTasks();
+  var inp=getEl('tmpInput');
+  if(inp){
+    inp.focus();
+    inp.scrollIntoView({behavior:'smooth',block:'center'});
+  }
+}
+
+function completeTempTask(id){
+  if(completingTempIds[id])return;
+  ensureTempState();
+  var idx=-1,item=null;
+  for(var i=0;i<D.tempTasks.length;i++){
+    if(D.tempTasks[i].id===id){idx=i;item=D.tempTasks[i];break;}
+  }
+  if(idx===-1||!item)return;
+
+  completingTempIds[id]=true;
+  var tk=todayKey();
+  lastTempUndo={type:'single',item:item,index:idx,dateKey:tk};
+  D.tempTasks.splice(idx,1);
+  D.tempDoneCount[tk]=(D.tempDoneCount[tk]||0)+1;
+  if(getVal('tmpEditId')===id)resetEditTempFormOnly();
+
+  saveD();
+  updateTempStatsUI();
+  playDone();
+
+  var el=getEl('tmp-ti-'+id);
+  var pnl=getEl('pnl-temp');
+  var isVisible=pnl&&pnl.classList.contains('act');
+  if(el&&isVisible){
+    var box=el.querySelector('.tmp-chk-box');
+    if(box)box.textContent='✓';
+    el.classList.add('completing');
+    setTimeout(function(){
+      if(el&&el.parentNode){
+        el.style.maxHeight=el.offsetHeight+'px';
+        void el.offsetHeight;
+        el.classList.add('removing');
+      }
+    },380);
+    setTimeout(function(){
+      delete completingTempIds[id];
+      if(el&&el.parentNode)el.remove();
+      if(!D.tempTasks.length&&!Object.keys(completingTempIds).length){
+        renderTempTasks();
+      }
+    },630);
+  } else {
+    delete completingTempIds[id];
+    renderTempTasks();
+  }
+}
+
+function undoTempTask(){
+  if(!lastTempUndo)return;
+  ensureTempState();
+  completingTempIds={};
+  if(lastTempUndo.type==='single'&&lastTempUndo.item){
+    var pos=Math.min(Math.max(0,lastTempUndo.index),D.tempTasks.length);
+    D.tempTasks.splice(pos,0,lastTempUndo.item);
+    var dk=lastTempUndo.dateKey||todayKey();
+    if(D.tempDoneCount[dk]>0)D.tempDoneCount[dk]--;
+    lastNewTempId=lastTempUndo.item.id;
+  } else if(lastTempUndo.type==='clearAll'&&Array.isArray(lastTempUndo.items)){
+    D.tempTasks=lastTempUndo.items.concat(D.tempTasks);
+  }
+  lastTempUndo=null;
+  saveD();
+  renderTempTasks();
+  showToast('↩ Đã hoàn tác','Đã khôi phục lại nhiệm vụ tạm thời.');
+}
+
+function clearAllTempTasks(){
+  ensureTempState();
+  if(!D.tempTasks.length)return;
+  if(D.tempTasks.length>1&&!confirm('Xóa toàn bộ '+D.tempTasks.length+' nhiệm vụ tạm thời trong danh sách?'))return;
+  lastTempUndo={type:'clearAll',items:D.tempTasks.slice()};
+  completingTempIds={};
+  D.tempTasks=[];
+  resetEditTempFormOnly();
+  saveD();
+  renderTempTasks();
+  showToast('🗑️ Đã xóa danh sách','Có thể bấm "Hoàn tác" nếu muốn lấy lại.');
+}
+
+function renderTempTasks(){
+  ensureTempState();
+  updateTempStatsUI();
+  var listEl=getEl('tempTaskList');
+  if(!listEl)return;
+  var items=D.tempTasks;
+  var doneToday=D.tempDoneCount[todayKey()]||0;
+  if(!items.length){
+    if(doneToday>0){
+      listEl.innerHTML='<div class="es"><div class="ei">✨</div><div class="et">Đã giải quyết gọn ghẽ hết các việc lặt vặt!</div></div>';
+    } else {
+      listEl.innerHTML='<div class="es"><div class="ei">⚡</div><div class="et">Chưa có việc tạm nào — gõ bên trên và nhấn Enter!</div></div>';
+    }
+    return;
+  }
+  var curEditId=getVal('tmpEditId');
+  var html='';
+  for(var i=0;i<items.length;i++){
+    var t=items[i];
+    var isEditing=(curEditId===t.id);
+    var isNew=(lastNewTempId===t.id);
+    var timeStr=formatTempTime(t.createdAt);
+    html+='<div class="tmp-item'+(isEditing?' is-editing':'')+(isNew?' is-new':'')+'" id="tmp-ti-'+t.id+'">';
+    html+='<label class="tmp-chk-wrap" title="Tích để hoàn thành và xóa nhiệm vụ này">';
+    html+='<input type="checkbox" class="tmp-chk-inp" onchange="completeTempTask(\''+t.id+'\')" aria-label="Hoàn thành và xóa: '+escAttr(t.name)+'"/>';
+    html+='<span class="tmp-chk-box" aria-hidden="true">✓</span>';
+    html+='</label>';
+    html+='<div class="tmp-body">';
+    html+='<div class="tmp-top">';
+    html+='<span class="tmp-title"><span class="tmp-txt">'+esc(t.name)+'</span></span>';
+    if(timeStr)html+='<span class="tmp-time">🕒 '+esc(timeStr)+'</span>';
+    if(isEditing)html+='<span style="font-family:\'Space Mono\',monospace;font-size:9px;color:var(--c3);background:rgba(255,225,0,.12);border:1px solid rgba(255,225,0,.35);padding:1px 6px;border-radius:10px;">✏️ ĐANG SỬA</span>';
+    html+='</div>';
+    if(t.note)html+='<div class="tmp-note">'+esc(t.note)+'</div>';
+    html+='</div>';
+    html+='<div class="tmp-acts">';
+    html+='<button class="btn bxs bgh" type="button" onclick="editTempTask(\''+t.id+'\')" title="Sửa nội dung">✏️</button>';
+    html+='</div>';
+    html+='</div>';
+  }
+  lastNewTempId='';
+  listEl.innerHTML=html;
+}
 
 // ══════════════════════════════════════════════════════════════
 // ═══ TAB POMODORO & TRÌNH CHẶN TRANG WEB TRONG GIỜ HỌC ═══
@@ -7337,6 +7705,7 @@ initPrinciples();
 initTime24Inputs();
 renderPrinciples();
 renderTasks();
+renderTempTasks();
 initCal();
 initMainPomoAndBlocker();
 initNotes();renderNotes();
